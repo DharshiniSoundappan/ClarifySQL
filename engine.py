@@ -1,13 +1,25 @@
 import os
+import time
 from pydantic import BaseModel, Field
 from typing import List, Optional
 from google import genai
 from google.genai import types
+from google.genai.errors import APIError
 from dotenv import load_dotenv
 
 load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+# Helper function for rate limit retry
+def call_gemini_with_retry(func, *args, **kwargs):
+    try:
+        return func(*args, **kwargs)
+    except APIError as e:
+        if getattr(e, 'code', None) == 429 or "429" in str(e):
+            time.sleep(5)  # Wait 5 seconds and retry once
+            return func(*args, **kwargs)
+        raise e
 
 # Pydantic Schemas
 class ClarificationResponse(BaseModel):
@@ -25,7 +37,9 @@ def check_ambiguity(user_prompt: str, schema_info: str) -> ClarificationResponse
     {schema_info}
     Determine if key terms like 'new customers', 'sales', or 'active' are ambiguous.
     """
-    response = client.models.generate_content(
+    # Wrapped with call_gemini_with_retry
+    response = call_gemini_with_retry(
+        client.models.generate_content,
         model="gemini-3.5-flash",
         contents=user_prompt,
         config=types.GenerateContentConfig(
@@ -43,7 +57,9 @@ def generate_sql(user_prompt: str, schema_info: str, selected_context: str = "")
     {schema_info}
     Additional Clarified Context: {selected_context}
     """
-    response = client.models.generate_content(
+    # Wrapped with call_gemini_with_retry
+    response = call_gemini_with_retry(
+        client.models.generate_content,
         model="gemini-3.5-flash",
         contents=user_prompt,
         config=types.GenerateContentConfig(

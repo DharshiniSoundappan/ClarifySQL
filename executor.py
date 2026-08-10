@@ -1,9 +1,12 @@
-import psycopg2
 import os
-from engine import client
+import psycopg2
+from google import genai
 from dotenv import load_dotenv
+from engine import call_gemini_with_retry  # <--- Import helper function
 
 load_dotenv()
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 def execute_query(sql_query: str):
     conn = psycopg2.connect(
@@ -16,10 +19,8 @@ def execute_query(sql_query: str):
     )
     cursor = conn.cursor()
     cursor.execute(sql_query)
-    
     columns = [desc[0] for desc in cursor.description]
     results = cursor.fetchall()
-    
     conn.close()
     return columns, results
 
@@ -28,7 +29,9 @@ def synthesize_answer(user_prompt: str, columns: list, rows: list) -> str:
     sys_prompt = "You are a BI assistant. Summarize the database output into one clear sentence."
     user_content = f"Question: {user_prompt}\nData:\n{data_str}"
 
-    response = client.models.generate_content(
+    # Wrapped with call_gemini_with_retry
+    response = call_gemini_with_retry(
+        client.models.generate_content,
         model="gemini-3.5-flash",
         contents=user_content,
         config={"system_instruction": sys_prompt, "temperature": 0.2}

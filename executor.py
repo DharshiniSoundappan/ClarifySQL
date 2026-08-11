@@ -32,7 +32,7 @@ def synthesize_answer(user_prompt: str, columns: list, rows: list) -> str:
     # Wrapped with call_gemini_with_retry
     response = call_gemini_with_retry(
         client.models.generate_content,
-        model="gemini-3.5-flash",
+        model="gemini-2.0-flash",
         contents=user_content,
         config={"system_instruction": sys_prompt, "temperature": 0.2}
     )

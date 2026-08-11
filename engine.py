@@ -40,7 +40,7 @@ def check_ambiguity(user_prompt: str, schema_info: str) -> ClarificationResponse
     # Wrapped with call_gemini_with_retry
     response = call_gemini_with_retry(
         client.models.generate_content,
-        model="gemini-3.5-flash",
+        model="gemini-2.0-flash",
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=sys_prompt,
@@ -60,7 +60,7 @@ def generate_sql(user_prompt: str, schema_info: str, selected_context: str = "")
     # Wrapped with call_gemini_with_retry
     response = call_gemini_with_retry(
         client.models.generate_content,
-        model="gemini-3.5-flash",
+        model="gemini-2.0-flash",
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=sys_prompt,
